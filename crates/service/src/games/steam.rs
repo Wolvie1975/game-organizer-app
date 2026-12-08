@@ -23,15 +23,29 @@ pub fn steam_roots(home: &Path) -> Vec<PathBuf> {
     .collect()
 }
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 pub fn scan_home(home: &Path, ignore: &GlobSet) -> SourceScanResult {
+    scan_home_until(home, ignore, &AtomicBool::new(false))
+}
+
+pub fn scan_home_until(home: &Path, ignore: &GlobSet, cancel: &AtomicBool) -> SourceScanResult {
     let mut out = SourceScanResult::default();
     for steam_dir in steam_roots(home) {
-        scan_steam_root(&steam_dir, ignore, &mut out);
+        if cancel.load(Ordering::Relaxed) {
+            break;
+        }
+        scan_steam_root(&steam_dir, ignore, cancel, &mut out);
     }
     out
 }
 
-fn scan_steam_root(steam_dir: &Path, ignore: &GlobSet, out: &mut SourceScanResult) {
+fn scan_steam_root(
+    steam_dir: &Path,
+    ignore: &GlobSet,
+    cancel: &AtomicBool,
+    out: &mut SourceScanResult,
+) {
     let playtime = read_localconfig_playtime(steam_dir);
     let mut libraries = read_library_folders(steam_dir);
     if !libraries.iter().any(|p| p == steam_dir) {
@@ -42,6 +56,9 @@ fn scan_steam_root(steam_dir: &Path, ignore: &GlobSet, out: &mut SourceScanResul
     let mut compat_dirs: Vec<PathBuf> = Vec::new();
 
     for lib in &libraries {
+        if cancel.load(Ordering::Relaxed) {
+            return;
+        }
         let steamapps = lib.join("steamapps");
         if !steamapps.is_dir() {
             continue;
@@ -55,6 +72,9 @@ fn scan_steam_root(steam_dir: &Path, ignore: &GlobSet, out: &mut SourceScanResul
             continue;
         };
         for entry in rd.flatten() {
+            if cancel.load(Ordering::Relaxed) {
+                return;
+            }
             let fname = entry.file_name();
             let fname = fname.to_string_lossy();
             if !fname.starts_with("appmanifest_") || !fname.ends_with(".acf") {
@@ -148,10 +168,16 @@ fn scan_steam_root(steam_dir: &Path, ignore: &GlobSet, out: &mut SourceScanResul
 
     // Check for orphan Proton prefixes in compatdata/<appid>
     for compat in compat_dirs {
+        if cancel.load(Ordering::Relaxed) {
+            return;
+        }
         let Ok(rd) = std::fs::read_dir(&compat) else {
             continue;
         };
         for entry in rd.flatten() {
+            if cancel.load(Ordering::Relaxed) {
+                return;
+            }
             let p = entry.path();
             if !p.is_dir() {
                 continue;
@@ -161,7 +187,9 @@ fn scan_steam_root(steam_dir: &Path, ignore: &GlobSet, out: &mut SourceScanResul
                 continue;
             }
             if !installed_appids.contains(&appid) {
-                let size_bytes = dir_size(&p);
+                let Some(size_bytes) = dir_size_until(&p, cancel) else {
+                    return;
+                };
                 out.orphan_prefixes.push(OrphanPrefix {
                     source: "Steam".into(),
                     prefix_path: p.to_string_lossy().into_owned(),
@@ -283,11 +311,20 @@ fn find_cover(steam_dir: &Path, appid: &str) -> Option<String> {
 }
 
 pub fn dir_size(path: &Path) -> i64 {
-    WalkDir::new(path)
-        .into_iter()
-        .flatten()
-        .filter(|e| e.file_type().is_file())
-        .filter_map(|e| e.metadata().ok())
-        .map(|m| m.len() as i64)
-        .sum()
+    dir_size_until(path, &AtomicBool::new(false)).unwrap_or(0)
+}
+
+pub fn dir_size_until(path: &Path, cancel: &AtomicBool) -> Option<i64> {
+    let mut total: i64 = 0;
+    for entry in WalkDir::new(path).into_iter().flatten() {
+        if cancel.load(Ordering::Relaxed) {
+            return None;
+        }
+        if entry.file_type().is_file()
+            && let Ok(m) = entry.metadata()
+        {
+            total += m.len() as i64;
+        }
+    }
+    Some(total)
 }

@@ -7,7 +7,7 @@ use mediaorg_api::{
     ActivityEntry, DriveCandidate, DriveInfo, GameDetail, GameKind, GamePage, GameShelves,
     GameSort, GameSource, GameStorage, PathMapSuggestion, PlexStatus, PlexTestRequest,
     PlexTestResult, PlexTokenRequest, ProblemKind, ProblemList, ReportFormat, ReportKind,
-    ScanStarted, Settings, Status, TitleDetail, TitleKind, TitlePage,
+    ScanStarted, ScanStopped, Settings, Status, TitleDetail, TitleKind, TitlePage,
 };
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -176,6 +176,10 @@ impl Client {
 
     pub async fn scan(self) -> Res<ScanStarted> {
         self.post("/scan").await
+    }
+
+    pub async fn stop_scan(self) -> Res<ScanStopped> {
+        self.post("/scan/stop").await
     }
 
     pub async fn detect(self) -> Res<Vec<DriveCandidate>> {

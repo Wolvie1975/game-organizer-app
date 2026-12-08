@@ -25,6 +25,7 @@ pub struct AppState {
     /// Held for the length of a full scan, so scans never overlap.
     pub scan_lock: tokio::sync::Mutex<()>,
     pub scanning: AtomicBool,
+    pub scan_cancel: AtomicBool,
     pub watching: AtomicBool,
     /// Signalled when the watcher must rebuild (settings or mounts changed).
     pub watch_restart: tokio::sync::Notify,
@@ -69,6 +70,7 @@ impl AppState {
             probe,
             scan_lock: tokio::sync::Mutex::new(()),
             scanning: AtomicBool::new(false),
+            scan_cancel: AtomicBool::new(false),
             watching: AtomicBool::new(false),
             watch_restart: tokio::sync::Notify::new(),
             plex: Default::default(),
@@ -116,6 +118,19 @@ impl AppState {
 
     pub fn is_scanning(&self) -> bool {
         self.scanning.load(Ordering::Relaxed)
+    }
+
+    pub fn is_scan_cancelled(&self) -> bool {
+        self.scan_cancel.load(Ordering::Relaxed)
+    }
+
+    pub fn request_scan_stop(&self) -> bool {
+        if self.is_scanning() {
+            self.scan_cancel.store(true, Ordering::Relaxed);
+            true
+        } else {
+            false
+        }
     }
 
     pub fn is_watching(&self) -> bool {

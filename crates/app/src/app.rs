@@ -409,6 +409,8 @@ pub enum Message {
     RevertSettings,
     RescanNow,
     ScanRequested(Res<mediaorg_api::ScanStarted>),
+    StopScan(usize),
+    ScanStopped(Res<mediaorg_api::ScanStopped>),
     DetectDrives,
     Detected(Res<Vec<DriveCandidate>>),
     AddCandidate(usize),
@@ -1591,6 +1593,26 @@ impl App {
                                 "Full scan started."
                             } else {
                                 "A scan is already running."
+                            }
+                            .into(),
+                        )
+                    }
+                    Err(e) => self.fail(e),
+                }
+                self.refresh()
+            }
+            Message::StopScan(idx) => match self.machines.get(idx) {
+                Some(m) => Task::perform(m.client.clone().stop_scan(), Message::ScanStopped),
+                None => Task::none(),
+            },
+            Message::ScanStopped(r) => {
+                match r {
+                    Ok(s) => {
+                        self.settings.note = Some(
+                            if s.stopped {
+                                "Stopping scan…"
+                            } else {
+                                "No scan is currently running."
                             }
                             .into(),
                         )

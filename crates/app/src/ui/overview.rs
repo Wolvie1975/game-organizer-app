@@ -41,7 +41,7 @@ pub fn view(app: &App) -> Element<'_, Message> {
     } else {
         left = left.push(section("Machines"));
         let mut mcards = row![].spacing(16);
-        for m in &app.machines {
+        for (idx, m) in app.machines.iter().enumerate() {
             let mut mcol = column![].spacing(6);
             let mut header = row![text(&m.config.name).size(16)].spacing(8).align_y(Alignment::Center);
             if let Some(st) = &m.status {
@@ -70,11 +70,19 @@ pub fn view(app: &App) -> Element<'_, Message> {
                 None => (super::color(0x9ca3af), "Connecting…".into()),
             };
             mcol = mcol.push(header);
-            mcol = mcol.push(
-                row![text("●").color(dot).size(11), text(state_text).size(12)]
-                    .spacing(6)
-                    .align_y(Alignment::Center),
-            );
+            let scanning = m.status.as_ref().is_some_and(|st| st.scanning);
+            let mut status_row = row![text("●").color(dot).size(11), text(state_text).size(12)]
+                .spacing(6)
+                .align_y(Alignment::Center);
+            if scanning {
+                status_row = status_row.push(
+                    button(text("Stop scan").size(11))
+                        .style(button::danger)
+                        .padding([3, 8])
+                        .on_press(Message::StopScan(idx)),
+                );
+            }
+            mcol = mcol.push(status_row);
             if let Some(st) = &m.status {
                 let mut counts = Vec::new();
                 if st.capabilities.is_empty() || st.capabilities.contains(&Capability::Media) {

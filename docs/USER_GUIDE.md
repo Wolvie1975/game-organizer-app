@@ -26,7 +26,7 @@ If one machine is powered off or unreachable, its screens still show the last lo
 The sidebar only shows screens supported by your connected machines:
 
 ### Overview
-- One status card per machine showing online/offline state, capabilities (`media` / `games`), last scan time, and counts (movies/shows/files or games/ROMs).
+- One status card per machine showing online/offline state, capabilities (`media` / `games`), last scan time, and counts (movies/shows/files or games/ROMs). While a scan is running, a **Stop scan** button appears next to `Scanning…` (and a **Stop** button appears in the sidebar footer) to cancel it safely without writing partial data.
 - Quick search bar for media titles, drive cards for both machines, and combined problem counts.
 
 ### Library *(media machine)*
@@ -60,7 +60,7 @@ Three tabs at the top (your selected tab is remembered):
 ### Settings
 - **Machines:** Add, rename, edit, test, or remove machines.
 - **Service settings for:** When multiple machines are connected, use the tabs to switch which machine's service settings you are editing.
-  - **Drives** and **Background service** (live watching, daily scan time, activity retention, **Rescan now**) appear for every machine.
+  - **Drives** and **Background service** (live watching, daily scan time, activity retention, **Rescan now**, and **Stop scan** while scanning) appear for every machine.
   - **Library rules** and **Plex** appear only for machines with the `media` role.
   - **Open folder from another PC:** Map server paths to local/network paths (e.g. `/mnt/media1` → `smb://plexbox/media1`) so **Open folder** works when viewing a remote machine.
   - **Reports & Backup:** Download reports or a SQLite catalog backup (without secrets).

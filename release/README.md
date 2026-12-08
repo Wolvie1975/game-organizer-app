@@ -1,6 +1,6 @@
-# Game Organizer v0.1.0 — Fedora RPM Release
+# Game Organizer v0.1.1 — Fedora RPM Release
 
-This directory contains the built Fedora RPM package for **Game Organizer** (`game-organizer-0.1.0-1.fc45.x86_64.rpm`) and its SHA-256 checksum (`SHA256SUMS`).
+This directory contains the built Fedora RPM package for **Game Organizer** (`game-organizer-0.1.1-1.fc45.x86_64.rpm`) and its SHA-256 checksum (`SHA256SUMS`).
 
 ## What's Included in the RPM
 
@@ -20,7 +20,7 @@ sha256sum -c SHA256SUMS
 ## 2. Install the RPM
 
 ```bash
-sudo dnf install ./game-organizer-0.1.0-1.fc45.x86_64.rpm
+sudo dnf install ./game-organizer-0.1.1-1.fc45.x86_64.rpm
 ```
 
 On first install, the package creates the `gameorg` system user, generates `/etc/gameorg/config.toml` with a random API token, and configures `gameorgd.service`.
@@ -79,13 +79,14 @@ Then open **Game Organizer** from your application launcher (or run `gameorg` in
 
 ## Upgrade, Reinstall, or Uninstall
 
-- **Upgrade** to a newer RPM:
+- **Upgrade** to a newer RPM and restart the service:
   ```bash
   sudo dnf upgrade ./game-organizer-*.rpm
+  sudo systemctl restart gameorgd
   ```
 - **Reinstall** the same version RPM and restart the service:
   ```bash
-  sudo dnf reinstall ./game-organizer-0.1.0-1.fc45.x86_64.rpm
+  sudo dnf reinstall ./game-organizer-0.1.1-1.fc45.x86_64.rpm
   sudo systemctl restart gameorgd
   ```
 - **Uninstall:**

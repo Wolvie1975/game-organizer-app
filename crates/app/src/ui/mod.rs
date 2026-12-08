@@ -74,7 +74,8 @@ fn sidebar(app: &App) -> Element<'_, Message> {
         );
     }
     let mut footer = column![].spacing(4);
-    for m in &app.machines {
+    for (idx, m) in app.machines.iter().enumerate() {
+        let scanning = m.status.as_ref().is_some_and(|st| st.scanning);
         let (dot, state) = match &m.status {
             Some(st) if st.scanning => (color(0xe0a43a), "Scanning…".to_string()),
             Some(st) if st.watching => (color(0x3fb37f), "Watching live".to_string()),
@@ -82,14 +83,21 @@ fn sidebar(app: &App) -> Element<'_, Message> {
             None if m.offline_since.is_some() => (color(0xe5534b), "Offline".to_string()),
             None => (color(0x9ca3af), "Connecting…".to_string()),
         };
-        footer = footer.push(
-            row![
-                text("●").color(dot).size(11),
-                text(format!("{}: {state}", m.config.name)).size(12),
-            ]
-            .spacing(6)
-            .align_y(Alignment::Center),
-        );
+        let mut status_row = row![
+            text("●").color(dot).size(11),
+            text(format!("{}: {state}", m.config.name)).size(12),
+        ]
+        .spacing(6)
+        .align_y(Alignment::Center);
+        if scanning {
+            status_row = status_row.push(
+                button(text("Stop").size(11))
+                    .style(button::danger)
+                    .padding([2, 6])
+                    .on_press(Message::StopScan(idx)),
+            );
+        }
+        footer = footer.push(status_row);
     }
     if let Some(m) = app.machines.first() {
         footer = footer.push(

@@ -342,6 +342,7 @@ impl mediaorg_core::Scanner<AppState> for MediaScanner {
 /// is already running.
 pub async fn full_scan(state: Shared) -> Result<()> {
     let _guard = state.scan_lock.lock().await;
+    state.scan_cancel.store(false, Ordering::Relaxed);
     state.scanning.store(true, Ordering::Relaxed);
     let result = blocking({
         let state = state.clone();
@@ -349,11 +350,12 @@ pub async fn full_scan(state: Shared) -> Result<()> {
     })
     .await;
     state.scanning.store(false, Ordering::Relaxed);
+    let cancelled = state.scan_cancel.swap(false, Ordering::Relaxed);
     if let Err(e) = &result {
         state.log("error", &format!("full scan failed: {e:#}"));
     }
     drop(_guard);
-    if result.is_ok() && state.roles.media && state.settings().plex.enabled {
+    if !cancelled && result.is_ok() && state.roles.media && state.settings().plex.enabled {
         let st = state.clone();
         tokio::spawn(async move {
             let _ = crate::plex::sync(st).await;
@@ -384,6 +386,10 @@ fn scan_media_blocking(state: &AppState) -> Result<ScanCounts> {
     let mut total = ScanCounts::default();
     let mut mount_changed = false;
     for (setting, drive) in &drives {
+        if state.is_scan_cancelled() {
+            state.log("scan", "media: scan stopped");
+            return Ok(total);
+        }
         let was_mounted = drive.mounted;
         let Some(root) = check_mount(state, setting, drive)? else {
             mount_changed |= was_mounted;

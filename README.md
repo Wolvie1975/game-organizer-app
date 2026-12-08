@@ -18,7 +18,7 @@ and ROM drives, and systemd enforces it.
 ## Install from RPM (Fedora)
 
 ```bash
-sudo dnf install ./game-organizer-0.1.0-1.fc45.x86_64.rpm
+sudo dnf install ./game-organizer-0.1.1-1.fc45.x86_64.rpm
 sudo gameorg-setup --lan --rom-root /mnt/roms
 ```
 

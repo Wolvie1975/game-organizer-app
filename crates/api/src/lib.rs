@@ -213,6 +213,13 @@ pub struct ScanStarted {
     pub started: bool,
 }
 
+/// `POST /scan/stop`
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScanStopped {
+    /// False if no scan was running.
+    pub stopped: bool,
+}
+
 /// `POST /drives/detect`: a mount that looks like a media drive.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DriveCandidate {

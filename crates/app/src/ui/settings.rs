@@ -281,11 +281,27 @@ pub fn view(app: &App) -> Element<'_, Message> {
         .spacing(8)
         .align_y(Alignment::Center),
     ));
-    service = service.push(
+    let settings_idx = app
+        .active_settings_machine
+        .min(app.machines.len().saturating_sub(1));
+    let is_scanning = app
+        .settings_machine()
+        .is_some_and(|m| m.status.as_ref().is_some_and(|st| st.scanning));
+    let mut scan_actions = row![
         button(text("Rescan now").size(13))
             .style(button::secondary)
             .on_press(Message::RescanNow),
-    );
+    ]
+    .spacing(8)
+    .align_y(Alignment::Center);
+    if is_scanning {
+        scan_actions = scan_actions.push(
+            button(text("Stop scan").size(13))
+                .style(button::danger)
+                .on_press(Message::StopScan(settings_idx)),
+        );
+    }
+    service = service.push(scan_actions);
     col = col.push(card(service).width(Fill));
 
     let is_media = app

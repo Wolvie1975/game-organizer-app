@@ -15,7 +15,7 @@ use mediaorg_api::{
     GameDetail, GameFileInfo, GameInstall, GamePage, GameQuery, GameShelves, GameSort,
     GameStorage, GameSummary, PathMapSuggestion, PlexInfo, PlexStatus, PlexTestRequest,
     PlexTestResult, PlexTokenRequest, ProblemCount, ProblemInfo, ProblemList, ProblemQuery,
-    ReportFormat, ReportKind, ReportQuery, ScanStarted, SeasonInfo, Settings, ShelfCount,
+    ReportFormat, ReportKind, ReportQuery, ScanStarted, ScanStopped, SeasonInfo, Settings, ShelfCount,
     SourceBytes, SpaceBlock, Status, TitleDetail, TitleKind, TitlePage, TitleQuery, TitleRow,
     TitleSummary,
 };
@@ -49,6 +49,7 @@ pub fn router(state: Shared) -> Router {
         .route("/problems/{id}/dismiss", post(dismiss))
         .route("/activity", get(activity))
         .route("/scan", post(start_scan))
+        .route("/scan/stop", post(stop_scan))
         .route("/reports/{kind}", get(report))
         .route("/catalog/backup", get(backup))
         .route("/settings", get(get_settings).put(put_settings))
@@ -593,6 +594,14 @@ async fn start_scan(State(state): State<Shared>) -> ApiResult<ScanStarted> {
         schedule::spawn_scan(&state);
     }
     Ok(Json(ScanStarted { started }))
+}
+
+async fn stop_scan(State(state): State<Shared>) -> ApiResult<ScanStopped> {
+    let stopped = state.request_scan_stop();
+    if stopped {
+        state.log("scan", "scan stop requested");
+    }
+    Ok(Json(ScanStopped { stopped }))
 }
 
 async fn get_settings(State(state): State<Shared>) -> ApiResult<Settings> {

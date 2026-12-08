@@ -114,32 +114,41 @@ pub fn scan_games_blocking(state: &AppState) -> Result<mediaorg_core::ScanOutput
     let mut combined = SourceScanResult::default();
     let mut scanned_sources: Vec<GameSource> = Vec::new();
 
-    if gset.steam {
+    if gset.steam && !state.is_scan_cancelled() {
         scanned_sources.push(GameSource::Steam);
         for h in &homes {
-            merge_result(&mut combined, steam::scan_home(h, &ignore));
+            if state.is_scan_cancelled() {
+                break;
+            }
+            merge_result(&mut combined, steam::scan_home_until(h, &ignore, &state.scan_cancel));
         }
     }
-    if gset.heroic {
+    if gset.heroic && !state.is_scan_cancelled() {
         scanned_sources.extend([
             GameSource::HeroicEpic,
             GameSource::HeroicGog,
             GameSource::HeroicAmazon,
         ]);
         for h in &homes {
+            if state.is_scan_cancelled() {
+                break;
+            }
             merge_result(&mut combined, heroic::scan_home(h));
         }
     }
-    if gset.faugus {
+    if gset.faugus && !state.is_scan_cancelled() {
         scanned_sources.push(GameSource::Faugus);
         for h in &homes {
+            if state.is_scan_cancelled() {
+                break;
+            }
             merge_result(&mut combined, faugus::scan_home(h));
         }
     }
 
     // ROMs: only prune unseen ROMs under mounted rom_roots so unmounted external drives keep their rows!
     let mounted_rom_roots: Vec<PathBuf> = rom_roots.iter().filter(|r| r.is_dir()).cloned().collect();
-    if !mounted_rom_roots.is_empty() {
+    if !mounted_rom_roots.is_empty() && !state.is_scan_cancelled() {
         merge_result(
             &mut combined,
             roms::scan_roms(&mounted_rom_roots, &homes, gset.retroarch, gset.esde, &ignore),
@@ -149,11 +158,21 @@ pub fn scan_games_blocking(state: &AppState) -> Result<mediaorg_core::ScanOutput
     // Loose installs: only prune unseen loose games under mounted loose_roots
     let mounted_loose_roots: Vec<PathBuf> =
         loose_roots.iter().filter(|r| r.is_dir()).cloned().collect();
-    if !mounted_loose_roots.is_empty() {
+    if !mounted_loose_roots.is_empty() && !state.is_scan_cancelled() {
         merge_result(
             &mut combined,
             loose::scan_loose_roots(&mounted_loose_roots, &ignore),
         );
+    }
+
+    if state.is_scan_cancelled() {
+        state.log("scan", "games: scan stopped");
+        return Ok(mediaorg_core::ScanOutput {
+            files: 0,
+            added: 0,
+            changed: 0,
+            removed: 0,
+        });
     }
 
     let seen = now();

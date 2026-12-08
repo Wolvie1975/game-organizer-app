@@ -111,5 +111,9 @@ sysctl -q -p %{_sysctldir}/90-gameorg.conf >/dev/null 2>&1 || :
 %dir %attr(0750,gameorg,gameorg) %{_sharedstatedir}/gameorg/reports
 
 %changelog
+* Tue Dec 08 2026 Game Organizer <noreply@example.com> - 0.1.1-1
+- Add scan cancellation (POST /scan/stop and Stop scan UI buttons)
+- Allow multiple Btrfs subvolume mounts to share a filesystem UUID
+
 * Mon Dec 07 2026 Game Organizer <noreply@example.com> - 0.1.0-1
 - Initial standalone Game Organizer RPM package (gameorgd, gameorg, gameorg-setup)
