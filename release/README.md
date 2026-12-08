@@ -77,11 +77,16 @@ Then open **Game Organizer** from your application launcher (or run `gameorg` in
 - **Server URL:** `http://localhost:8741` (or `http://<server-ip>:8741` over LAN)
 - **Token:** the token printed by `gameorg-setup` (also stored in `/etc/gameorg/config.toml`)
 
-## Upgrade or Uninstall
+## Upgrade, Reinstall, or Uninstall
 
 - **Upgrade** to a newer RPM:
   ```bash
   sudo dnf upgrade ./game-organizer-*.rpm
+  ```
+- **Reinstall** the same version RPM and restart the service:
+  ```bash
+  sudo dnf reinstall ./game-organizer-0.1.0-1.fc45.x86_64.rpm
+  sudo systemctl restart gameorgd
   ```
 - **Uninstall:**
   ```bash

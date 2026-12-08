@@ -180,9 +180,10 @@ pub fn sync_drives(state: &AppState) -> Result<Vec<(DriveSetting, Drive)>> {
         for s in &settings.drives {
             let pos = existing
                 .iter()
-                .position(|d| s.uuid.is_some() && d.uuid == s.uuid)
+                .position(|d| s.uuid.is_some() && d.uuid == s.uuid && d.root == s.root)
                 .or_else(|| existing.iter().position(|d| d.label == s.label))
-                .or_else(|| existing.iter().position(|d| d.root == s.root));
+                .or_else(|| existing.iter().position(|d| d.root == s.root))
+                .or_else(|| existing.iter().position(|d| s.uuid.is_some() && d.uuid == s.uuid));
             let fields = NewDrive {
                 label: s.label.clone(),
                 root: s.root.clone(),

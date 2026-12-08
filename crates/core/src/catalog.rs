@@ -97,6 +97,18 @@ const MIGRATIONS: &[&str] = &[
     CREATE INDEX idx_games_title ON games(title_key);
     CREATE INDEX idx_games_system ON games(system);
     "#,
+    // 3: allow multiple drives (e.g. Btrfs subvolumes) to share a filesystem uuid
+    r#"
+    CREATE TABLE drives_new (
+      id INTEGER PRIMARY KEY, label TEXT UNIQUE NOT NULL, root TEXT NOT NULL, uuid TEXT,
+      role TEXT NOT NULL DEFAULT 'mixed',
+      total_bytes INTEGER, free_bytes INTEGER, mounted INTEGER NOT NULL, last_scan TEXT
+    );
+    INSERT INTO drives_new (id, label, root, uuid, role, total_bytes, free_bytes, mounted, last_scan)
+      SELECT id, label, root, uuid, role, total_bytes, free_bytes, mounted, last_scan FROM drives;
+    DROP TABLE drives;
+    ALTER TABLE drives_new RENAME TO drives;
+    "#,
 ];
 
 /// Latest schema version this build knows.
@@ -157,13 +169,22 @@ impl Catalog {
                 supported: SCHEMA_VERSION,
             });
         }
-        for (i, sql) in MIGRATIONS.iter().enumerate().skip(current as usize) {
-            let tx = self.conn.transaction()?;
-            tx.execute_batch(sql)?;
-            tx.pragma_update(None, "user_version", (i + 1) as i64)?;
-            tx.commit()?;
+        if current < SCHEMA_VERSION {
+            self.conn.pragma_update(None, "foreign_keys", "OFF")?;
         }
-        Ok(())
+        let res = (|| -> Result<()> {
+            for (i, sql) in MIGRATIONS.iter().enumerate().skip(current as usize) {
+                let tx = self.conn.transaction()?;
+                tx.execute_batch(sql)?;
+                tx.pragma_update(None, "user_version", (i + 1) as i64)?;
+                tx.commit()?;
+            }
+            Ok(())
+        })();
+        if current < SCHEMA_VERSION {
+            self.conn.pragma_update(None, "foreign_keys", "ON")?;
+        }
+        res
     }
 
     /// Write a consistent copy of the catalog to `dest` (which must not exist),

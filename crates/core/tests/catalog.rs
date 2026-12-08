@@ -95,14 +95,14 @@ fn drives_roundtrip() {
     assert_eq!(d2.root, "/run/media/owner/media2");
     assert_eq!((d2.total_bytes, d2.free_bytes), (Some(4_000), Some(1_000)));
 
-    // Labels and UUIDs are unique.
+    // Labels are unique, while multiple subvolume mounts may share a UUID.
     assert!(
         c.add_drive(&drive("drive1", "/x", "u3", DriveRole::Mixed))
             .is_err()
     );
     assert!(
-        c.add_drive(&drive("drive3", "/x", "u1", DriveRole::Mixed))
-            .is_err()
+        c.add_drive(&drive("drive3", "/home", "u1", DriveRole::Mixed))
+            .is_ok()
     );
 }
 
