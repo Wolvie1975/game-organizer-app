@@ -1,0 +1,9 @@
+{
+  "Hades": {
+    "app_name": "Hades",
+    "title": "Hades",
+    "install_path": "__INSTALL__/Hades-Epic",
+    "install_size": 12000000000,
+    "platform": "Windows"
+  }
+}

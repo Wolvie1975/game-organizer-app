@@ -1,0 +1,15 @@
+# Development config for running mediaorgd on Windows (or anywhere) against
+# a test library. Copy to dev/config.toml (git-ignored) and run:
+#   cargo run -p mediaorg-service -- --config dev/config.toml
+#
+# Put drives in <data_dir>/settings.toml, e.g.
+#   [[drive]]
+#   label = "drive1"
+#   root  = "D:/media-test/drive1"
+#   role  = "movies"
+
+data_dir = "dev/data"
+
+[api]
+listen = "127.0.0.1:8740"
+token  = "dev-token-change-me-0123456789"

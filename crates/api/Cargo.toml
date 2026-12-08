@@ -1,0 +1,17 @@
+[package]
+name = "mediaorg-api"
+description = "Shared request and response types for the Media Organizer HTTP API"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+mediaorg-core.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+toml.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,17 @@
+{
+  "version": "1.5",
+  "items": [
+    {
+      "path": "__ROM__/snes/Super Metroid (USA).sfc",
+      "label": "Super Metroid (USA)",
+      "core_name": "Snes9x",
+      "db_name": "Nintendo - Super Nintendo Entertainment System.lpl"
+    },
+    {
+      "path": "__ROM__/snes/Missing Game (USA).sfc",
+      "label": "Missing Game",
+      "core_name": "Snes9x",
+      "db_name": "Nintendo - Super Nintendo Entertainment System.lpl"
+    }
+  ]
+}

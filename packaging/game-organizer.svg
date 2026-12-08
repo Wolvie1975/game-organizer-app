@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b6fd8"/>
+      <stop offset="1" stop-color="#2a4f9e"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="24" fill="url(#bg)"/>
+  <!-- three posters on a shelf, the middle one raised: "find any title" -->
+  <rect x="22" y="40" width="24" height="36" rx="3" fill="#ffffff" opacity="0.55"/>
+  <rect x="52" y="30" width="24" height="46" rx="3" fill="#ffffff"/>
+  <rect x="82" y="40" width="24" height="36" rx="3" fill="#ffffff" opacity="0.55"/>
+  <!-- two drives below -->
+  <rect x="22" y="86" width="40" height="16" rx="4" fill="#ffffff" opacity="0.9"/>
+  <rect x="66" y="86" width="40" height="16" rx="4" fill="#ffffff" opacity="0.9"/>
+  <circle cx="54" cy="94" r="3" fill="#3fb37f"/>
+  <circle cx="98" cy="94" r="3" fill="#3fb37f"/>
+</svg>

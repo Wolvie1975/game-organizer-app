@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Game Organizer
+Comment=View where every installed PC game and ROM lives (read-only)
+Exec=@BINDIR@/gameorg
+Icon=game-organizer
+Terminal=false
+Categories=Utility;Game;
+StartupNotify=true

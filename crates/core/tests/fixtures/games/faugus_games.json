@@ -1,0 +1,7 @@
+{
+  "alan-wake-2": {
+    "title": "Alan Wake 2",
+    "path": "__INSTALL__/AlanWake2",
+    "runner": "GE-Proton9-20"
+  }
+}

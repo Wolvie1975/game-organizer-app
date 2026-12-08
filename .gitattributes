@@ -1,0 +1,5 @@
+# Keep LF endings so scripts and unit files work on Fedora when committed from Windows.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

@@ -1,0 +1,32 @@
+[Unit]
+Description=Game Organizer service (catalogs PC games and ROMs, read-only)
+Documentation=https://github.com/Wolvie1975/Game-Organizer-App
+After=local-fs.target network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=gameorg
+Group=gameorg
+ExecStart=/usr/local/bin/gameorgd --config /etc/gameorg/config.toml
+Restart=on-failure
+RestartSec=5
+
+# Catalog, settings, and reports live in /var/lib/gameorg.
+StateDirectory=gameorg
+StateDirectoryMode=0750
+
+# Read-only everywhere else, which also enforces "never writes to the game drives".
+ProtectSystem=strict
+ReadWritePaths=/var/lib/gameorg
+ProtectHome=read-only
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

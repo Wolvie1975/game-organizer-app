@@ -1,0 +1,28 @@
+[package]
+name = "mediaorg-app"
+description = "gameorg: the Game Organizer desktop app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "gameorg"
+path = "src/main.rs"
+
+[dependencies]
+mediaorg-api.workspace = true
+chrono.workspace = true
+directories.workspace = true
+iced.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+toml.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

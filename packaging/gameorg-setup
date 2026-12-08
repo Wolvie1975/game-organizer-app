@@ -1,0 +1,201 @@
+#!/usr/bin/env bash
+# Configure Media Organizer roles, LAN listening, and read-only ACLs.
+#
+#   sudo gameorg-setup --lan
+#   sudo gameorg-setup --lan --rom-root /mnt/roms
+#
+# Options:
+#   --role media|games|both   service role(s) to enable (default: games)
+#   --lan                     listen on 0.0.0.0:8741 instead of 127.0.0.1:8741
+#   --user <name>             home username to grant read-only launcher ACLs (repeatable)
+#   --rom-root <path>         ROM root folder to grant read-only ACLs (repeatable)
+#   --yes | -y                apply ACLs without prompting
+
+set -euo pipefail
+
+ROLE="games"
+LAN=0
+YES=0
+USERS=()
+ROM_ROOTS=()
+
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --role)
+            ROLE="${2:-}"
+            shift 2
+            ;;
+        --lan)
+            LAN=1
+            shift
+            ;;
+        --yes | -y)
+            YES=1
+            shift
+            ;;
+        --user)
+            USERS+=("${2:-}")
+            shift 2
+            ;;
+        --rom-root)
+            ROM_ROOTS+=("${2:-}")
+            shift 2
+            ;;
+        -h | --help)
+            sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+            exit 0
+            ;;
+        *)
+            echo "unknown option: $1 (try --help)" >&2
+            exit 2
+            ;;
+    esac
+done
+
+case "$ROLE" in
+    media) MEDIA_BOOL=true; GAMES_BOOL=false ;;
+    games) MEDIA_BOOL=false; GAMES_BOOL=true ;;
+    both)  MEDIA_BOOL=true; GAMES_BOOL=true ;;
+    *)
+        echo "invalid --role '$ROLE' (expected: media, games, or both)" >&2
+        exit 2
+        ;;
+esac
+
+[ "$(id -u)" -eq 0 ] || { echo "run with sudo: sudo $0 $*" >&2; exit 1; }
+command -v setfacl >/dev/null || { echo "setfacl not found: sudo dnf install acl" >&2; exit 1; }
+
+SVC_USER=gameorg
+CONFIG=/etc/gameorg/config.toml
+PORT=8741
+
+say() { printf '\033[1m==> %s\033[0m\n' "$*"; }
+warn() { printf '\033[33mwarning:\033[0m %s\n' "$*" >&2; }
+
+confirm() {
+    [ "$YES" -eq 1 ] && return 0
+    printf '%s [y/N] ' "$1"
+    read -r ans
+    case "$ans" in
+        y | Y | yes | YES) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+grant_traverse() {
+    local dir="$1"
+    [ -d "$dir" ] || return 0
+    setfacl -m "u:$SVC_USER:x" "$dir" 2>/dev/null || warn "could not set +x ACL on $dir"
+}
+
+grant_read_tree() {
+    local dir="$1"
+    [ -d "$dir" ] || return 0
+    if ! setfacl -R -m "u:$SVC_USER:rX" "$dir" 2>/dev/null; then
+        warn "$dir does not support POSIX ACLs (if NTFS/exFAT, mount with read permissions for others)"
+        return 0
+    fi
+    find "$dir" -type d -exec setfacl -d -m "u:$SVC_USER:rX" {} + 2>/dev/null || true
+}
+
+# 1. Ensure config.toml exists and update [roles] + optional --lan
+if [ ! -f "$CONFIG" ]; then
+    echo "error: $CONFIG not found (install game-organizer RPM first)" >&2
+    exit 1
+fi
+
+if [ "$LAN" -eq 1 ]; then
+    sed -i "s/^listen *=.*/listen = \"0.0.0.0:$PORT\"/" "$CONFIG"
+    say "Set API listen = 0.0.0.0:$PORT in $CONFIG"
+fi
+
+# Replace or append [roles] section
+python3 - "$CONFIG" "$MEDIA_BOOL" "$GAMES_BOOL" <<'PY'
+import re, sys
+path, media, games = sys.argv[1], sys.argv[2], sys.argv[3]
+text = open(path).read()
+block = f"[roles]\nmedia = {media}\ngames = {games}\n"
+if re.search(r'(?m)^\[roles\]', text):
+    text = re.sub(r'(?ms)^\[roles\].*?(?=^\[|\Z)', block, text)
+else:
+    if not text.endswith('\n'):
+        text += '\n'
+    text += '\n' + block
+open(path, 'w').write(text)
+PY
+chown root:"$SVC_USER" "$CONFIG"
+chmod 0640 "$CONFIG"
+say "Updated [roles] in $CONFIG (media=$MEDIA_BOOL, games=$GAMES_BOOL)"
+
+# 2. Grant read-only ACLs for games role
+if [ "$GAMES_BOOL" = "true" ]; then
+    if [ "${#USERS[@]}" -eq 0 ]; then
+        for home in /home/*; do
+            [ -d "$home" ] || continue
+            if [ -d "$home/.local/share/Steam" ] || \
+               [ -d "$home/.var/app/com.valvesoftware.Steam" ] || \
+               [ -d "$home/.config/heroic" ] || \
+               [ -d "$home/.var/app/com.heroicgameslauncher.hgl" ] || \
+               [ -d "$home/.config/faugus-launcher" ] || \
+               [ -d "$home/.var/app/io.github.Faugus.faugus-launcher" ]; then
+                USERS+=("$(basename "$home")")
+            fi
+        done
+    fi
+
+    for u in "${USERS[@]}"; do
+        home="/home/$u"
+        [ -d "$home" ] || { warn "home $home not found"; continue; }
+        if confirm "Grant $SVC_USER read-only access to game launchers in $home?"; then
+            grant_traverse "$home"
+            grant_traverse "$home/.local"
+            grant_traverse "$home/.local/share"
+            grant_traverse "$home/.config"
+            grant_traverse "$home/.var"
+            grant_traverse "$home/.var/app"
+            grant_traverse "/run/media/$u"
+
+            # Steam (native & Flatpak)
+            for sroot in "$home/.local/share/Steam" "$home/.var/app/com.valvesoftware.Steam/.local/share/Steam"; do
+                if [ -d "$sroot" ]; then
+                    grant_traverse "$sroot"
+                    grant_traverse "$sroot/userdata"
+                    grant_traverse "$sroot/appcache"
+                    grant_read_tree "$sroot/steamapps"
+                    grant_read_tree "$sroot/appcache/librarycache"
+                    for ucfg in "$sroot"/userdata/*/config; do
+                        [ -d "$ucfg" ] && grant_read_tree "$ucfg"
+                    done
+                fi
+            done
+
+            # Heroic (native & Flatpak)
+            grant_read_tree "$home/.config/heroic"
+            grant_read_tree "$home/.var/app/com.heroicgameslauncher.hgl/config/heroic"
+
+            # Faugus (native & Flatpak) + ~/Faugus
+            grant_read_tree "$home/.config/faugus-launcher"
+            grant_read_tree "$home/.var/app/io.github.Faugus.faugus-launcher/config/faugus-launcher"
+            grant_read_tree "$home/Faugus"
+
+            # RetroArch & ES-DE & ~/Games
+            grant_read_tree "$home/.config/retroarch/playlists"
+            grant_read_tree "$home/.var/app/org.libretro.RetroArch/config/retroarch/playlists"
+            grant_read_tree "$home/ES-DE/gamelists"
+            grant_read_tree "$home/.emulationstation/gamelists"
+            grant_read_tree "$home/Games"
+        fi
+    done
+
+    for r in "${ROM_ROOTS[@]}"; do
+        if [ -d "$r" ] && confirm "Grant $SVC_USER read-only access to ROM root $r?"; then
+            grant_read_tree "$r"
+        fi
+    done
+fi
+
+say "Restarting gameorgd"
+systemctl enable --now gameorgd
+systemctl restart gameorgd
+say "Done. Token in $CONFIG:"
+sed -n 's/^token *= *"\([^"]*\)".*/  \1/p' "$CONFIG"

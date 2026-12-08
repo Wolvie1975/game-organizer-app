@@ -1,0 +1,44 @@
+[workspace]
+resolver = "3"
+members = ["crates/core", "crates/api", "crates/service", "crates/app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/Wolvie1975/Game-Organizer-App"
+
+[workspace.dependencies]
+mediaorg-core = { path = "crates/core" }
+mediaorg-api = { path = "crates/api" }
+regex = "1.13"
+rusqlite = { version = "0.43", features = ["bundled"] }
+serde = { version = "1.0", features = ["derive"] }
+thiserror = "2.0"
+tempfile = "3.27"
+anyhow = "1.0"
+axum = "0.8"
+blake3 = "1.8"
+chrono = "0.4"
+fs4 = "1.1"
+globset = "0.4"
+http-body-util = "0.1"
+notify = "9.0"
+notify-debouncer-full = "0.8"
+serde_json = "1.0"
+tokio = { version = "1.54", features = ["full"] }
+toml = "1.2"
+tower = { version = "0.5", features = ["util"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+walkdir = "2.5"
+wiremock = "0.6"
+directories = "6.0"
+iced = { version = "0.14", features = ["tokio", "image"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "query", "rustls"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
